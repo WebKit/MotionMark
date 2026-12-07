@@ -210,6 +210,29 @@ button:disabled {
     filter: none !important;
 }
 
+@property --spinner-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+button .spinner {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    vertical-align: -0.1em;
+    border-radius: 50%;
+    background: conic-gradient(from var(--spinner-angle), transparent, currentColor);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 0.15em), #000 calc(100% - 0.15em));
+    animation: spinner-angle 800ms linear infinite;
+}
+
+@keyframes spinner-angle {
+    to {
+        --spinner-angle: 360deg;
+    }
+}
+
 @media print {
     button {
         display: none;
