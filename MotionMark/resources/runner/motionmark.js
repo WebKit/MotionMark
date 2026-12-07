@@ -131,6 +131,11 @@ class BenchmarkController {
         this._startButton = document.getElementById("start-button");
         this._startButton.disabled = true;
         this._startButton.textContent = Strings.text.determininingFrameRate;
+        // This painting spinner exists to avoid UAs throttling non-painting requestAnimationFrame,
+        // which breaks the frame rate detection.
+        let spinner = document.createElement("span");
+        spinner.className = "spinner";
+        this._startButton.append(" ", spinner);
 
         await this.detectFrameRate();
     }

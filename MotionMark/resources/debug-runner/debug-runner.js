@@ -566,6 +566,12 @@ class DebugBenchmarkController extends BenchmarkController {
         this.frameRateDetectionComplete = false;
         this.updateStartButtonState();
 
+        // This painting spinner exists to avoid UAs throttling non-painting requestAnimationFrame,
+        // which breaks the frame rate detection.
+        let spinner = document.createElement("span");
+        spinner.className = "spinner";
+        document.getElementById("start-button").append(" ", spinner);
+
         let progressElement = document.querySelector("#frame-rate-detection span");
         await this.detectFrameRate(progressElement);
     }
@@ -638,6 +644,8 @@ class DebugBenchmarkController extends BenchmarkController {
         document.getElementById("frame-rate-detection").textContent = frameRateLabelContent;
         document.getElementById("system-frame-rate").value = targetFrameRate;
         document.getElementById("frame-rate").value = targetFrameRate;
+
+        document.querySelector("#start-button .spinner")?.remove();
 
         this.frameRateDetectionComplete = true;
         this.updateStartButtonState();
