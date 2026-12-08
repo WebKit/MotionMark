@@ -87,10 +87,11 @@ class Benchmark {
         return stage["background-color"];
     }
 
-    run()
+    run(warmUpCompletionFunction)
     {
         return new Promise(resolve => {
             this._completionFunction = resolve;
+            this._warmUpCompletionFunction = warmUpCompletionFunction;
             this._previousTimestamp = undefined;
             this._didWarmUp = false;
             this._stage.tune(this._controller.initialComplexity - this._stage.complexity());
@@ -114,6 +115,7 @@ class Benchmark {
                 this._benchmarkStartTimestamp = timestamp;
             } else if (timestamp - this._previousTimestamp >= this._warmupLength && this._frameCount >= this._warmupFrameCount) {
                 this._didWarmUp = true;
+                this._warmUpCompletionFunction?.();
                 this._benchmarkStartTimestamp = timestamp;
                 this._controller.start(timestamp, this._stage);
                 this._previousTimestamp = timestamp;
