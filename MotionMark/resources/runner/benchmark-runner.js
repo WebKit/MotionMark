@@ -119,8 +119,27 @@ class BenchmarkRunner {
         const benchmark = new contentWindow.benchmarkClass(options);
         document.body.style.backgroundColor = benchmark.backgroundColor(); // FIXME: Do this via a selector.
         
+        const testLabel = `${suite.name}.${test.name}`;
+        const prepareEndLabel = `${testLabel}-prepare-end`;
+        const warmupStartLabel = `${testLabel}-warmup-start`;
+        const warmupEndLabel = `${testLabel}-warmup-end`;
+        const startLabel = `${testLabel}-start`;
+        const endLabel = `${testLabel}-end`;
+
         await benchmark.initialize(options);
-        const testData = await benchmark.run();
+        performance.mark(prepareEndLabel);
+
+        performance.mark(warmupStartLabel);
+        const testData = await benchmark.run(() => {
+            performance.mark(warmupEndLabel);
+            performance.mark(startLabel);
+        });
+        performance.mark(endLabel);
+
+        performance.measure(`${testLabel}-prepare`, `${testLabel}-prepare-start`, prepareEndLabel);
+        performance.measure(`${testLabel}-warmup`, warmupStartLabel, warmupEndLabel);
+        performance.measure(testLabel, startLabel, endLabel);
+
         const suiteResults = this._suitesResults[suite.name] || {};
         suiteResults[test.name] = testData;
         this._suitesResults[suite.name] = suiteResults;
@@ -129,8 +148,11 @@ class BenchmarkRunner {
             this._client.didRunTest(testData);
 
         state.next();
-        if (state.currentSuite() != suite)
+        if (state.currentSuite() != suite) {
             this._removeFrame();
+            performance.mark(`suite-${suite.name}-end`);
+            performance.measure(`suite-${suite.name}`, `suite-${suite.name}-start`, `suite-${suite.name}-end`);
+        }
 
         return state;
     }
@@ -148,9 +170,12 @@ class BenchmarkRunner {
             return;
         }
 
-        if (state.isFirstTest())
+        if (state.isFirstTest()) {
             this._appendFrame();
+            performance.mark(`suite-${suite.name}-start`);
+        }
 
+        performance.mark(`${suite.name}.${state.currentTest().name}-prepare-start`);
         await state.prepareCurrentTest(this, this._frame);
         const nextState = await this._runBenchmarkAndRecordResults(state);
         return nextState;
@@ -167,13 +192,19 @@ class BenchmarkRunner {
 
     runMultipleIterations()
     {
+        const iterationStartLabel = "iteration-start";
+        const iterationEndLabel = "iteration-end";
         let currentIteration = 0;
 
         this._runNextIteration = () => {
+            performance.mark(iterationEndLabel);
+            performance.measure(`iteration-${currentIteration}`, iterationStartLabel, iterationEndLabel);
+
             ++currentIteration;
-            if (currentIteration < this._client.iterationCount)
+            if (currentIteration < this._client.iterationCount) {
+                performance.mark(iterationStartLabel);
                 this.runAllSteps();
-            else if (this._client && this._client.didFinishLastIteration) {
+            } else if (this._client && this._client.didFinishLastIteration) {
                 document.body.style.backgroundColor = ""; // FIXME: Do this via a selector.
                 this._client.didFinishLastIteration();
             }
@@ -182,6 +213,7 @@ class BenchmarkRunner {
         if (this._client && this._client.willStartFirstIteration)
             this._client.willStartFirstIteration();
 
+        performance.mark(iterationStartLabel);
         this.runAllSteps();
     }
 
