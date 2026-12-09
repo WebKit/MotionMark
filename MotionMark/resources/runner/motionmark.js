@@ -208,19 +208,29 @@ class BenchmarkController {
     determineFrameRate(detectionProgressElement)
     {
         return new Promise((resolve, reject) => {
-            let firstTimestamp;
-            let count = 0;
+            const warmupFrameCount = 30;
+            const totalFrameCount = 300;
+            let frameCount = 0;
+            let previousTimestamp;
+            const frameIntervals = [];
 
-            const averageFrameRate = function(timestamp)
+            const medianFrameRate = function()
             {
-                return 1000. / ((timestamp - firstTimestamp) / count);
+                if (!frameIntervals.length)
+                    return NaN;
+                const sorted = frameIntervals.slice().sort((a, b) => a - b);
+                const mid = Math.floor(sorted.length / 2);
+                const medianInterval = sorted.length % 2
+                    ? sorted[mid]
+                    : (sorted[mid - 1] + sorted[mid]) / 2;
+                return 1000. / medianInterval;
             }
 
-            const finish = function(average)
+            const finish = function(detectedRate)
             {
                 const commonFrameRates = [15, 30, 45, 60, 90, 120, 144];
                 const distanceFromFrameRates = commonFrameRates.map(rate => {
-                    return Math.abs(Math.round(rate - average));
+                    return Math.abs(Math.round(rate - detectedRate));
                 });
 
                 let shortestDistance = Number.MAX_VALUE;
@@ -239,17 +249,22 @@ class BenchmarkController {
 
             const tick = function(timestamp)
             {
-                if (!firstTimestamp)
-                    firstTimestamp = timestamp;
-                else if (detectionProgressElement)
-                    detectionProgressElement.textContent = Math.round(averageFrameRate(timestamp));
+                frameCount++;
+                if (frameCount >= warmupFrameCount) {
+                    if (previousTimestamp !== undefined) {
+                        const interval = timestamp - previousTimestamp;
+                        if (interval > 0)
+                            frameIntervals.push(interval);
+                        if (detectionProgressElement && frameIntervals.length)
+                            detectionProgressElement.textContent = Math.round(medianFrameRate());
+                    }
+                    previousTimestamp = timestamp;
+                }
 
-                count++;
-
-                if (count < 300)
+                if (frameCount < totalFrameCount)
                     requestAnimationFrame(tick);
                 else
-                    finish(averageFrameRate(timestamp));
+                    finish(medianFrameRate());
             }
 
             requestAnimationFrame(tick);
