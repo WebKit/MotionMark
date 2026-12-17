@@ -25,7 +25,7 @@
 
 class MultiplyStage extends Stage {
     static visibleCSS = [["display", "none", "block"]];
-    static totalRows = 71;
+    static totalRows = 75;
 
     constructor()
     {
